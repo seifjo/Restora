@@ -1,0 +1,114 @@
+name: isis_market
+description: "Restora — Restaurant management system with local-first POS and cloud sync"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State Management
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+
+  # Navigation
+  go_router: ^14.8.1
+
+  # Local Database (Drift/SQLite)
+  drift: ^2.25.0
+  sqlite3_flutter_libs: ^0.5.30
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+  # Supabase
+  supabase_flutter: ^2.9.0
+
+  # Network & Connectivity
+  connectivity_plus: ^6.1.4
+
+  # Secure Storage
+  flutter_secure_storage: ^9.2.4
+  shared_preferences: ^2.5.3
+
+  # Environment Configuration
+  flutter_dotenv: ^5.2.1
+
+  # UUID Generation
+  uuid: ^4.5.1
+
+  # Date/Time
+  intl: ^0.20.2
+
+  # Printing
+  pdf: ^3.11.3
+  printing: ^5.14.1
+
+  # File Management
+  archive: ^4.0.4
+  file_picker: ^8.1.7
+
+  # JSON Serialization
+  json_annotation: ^4.9.0
+  freezed_annotation: ^3.0.0
+
+  # Equatable
+  equatable: ^2.0.7
+
+  # Logging
+  logger: ^2.5.0
+
+  # Window Management (Windows Desktop)
+  window_manager: ^0.4.3
+
+  # Collection utilities
+  collection: ^1.19.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+
+  # Code Generation
+  build_runner: ^2.4.15
+  drift_dev: ^2.25.0
+  json_serializable: ^6.9.4
+  freezed: ^3.0.0
+  riverpod_generator: ^2.6.5
+
+  # Testing
+  mockito: ^5.4.6
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - .env
+    - assets/
+    - assets/images/
+    - assets/fonts/
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+
+flutter_launcher_icons:
+  android: false
+  ios: false
+  windows:
+    generate: true
+    image_path: assets/images/app_icon.png
+    icon_size: 256

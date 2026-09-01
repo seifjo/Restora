@@ -1,0 +1,1669 @@
+--- PAGE 1 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 1
+ ISIS MARKET
+ 
+ Complete Restaurant
+Management System
+ Full Product Requirements • UX • Architecture • Database • Offline/Online •
+ Printing • Backup • Security • Development Plan
+ 
+WINDOWS DESKTOP SYSTEM
+A production-oriented blueprint for a restaurant POS and management platform designed around local-first
+operation, reliable printing, complete auditing, automatic backups, and Supabase synchronization.
+Important design decision: the cashier must be able to continue taking orders when the
+internet is unavailable. The local database is therefore operationally critical; the cloud is
+the synchronization and centralized management layer.
+
+
+--- PAGE 2 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 2
+1. Product Definition
+ISIS MARKET is a complete restaurant management system rather than a simple sales application. It consists
+of several connected desktop experiences that share one business model: Cashier/POS, Kitchen, Owner
+Dashboard, Staff & Permissions, Inventory, Reporting, Activity Log, Printing, Backup/Restore, and
+Offline/Online Synchronization.
+Primary users
+
+Owner: controls the entire restaurant and has access to financial, operational, staff, configuration,
+backup, and audit information.
+
+Manager: handles approved operational tasks without automatically receiving every owner permission.
+
+Cashier: handles customer orders, payments, receipts, and the current shift.
+
+Kitchen Staff: receives preparation tickets and updates kitchen statuses.
+
+Inventory Staff: manages ingredients, purchases, suppliers, stock, and waste.
+Core product goals
+
+Fast order entry with minimal clicks.
+
+Reliable customer receipt and kitchen printing.
+
+No loss of sales because of internet failure.
+
+Clear separation between operational screens and owner-only administration.
+
+Complete traceability of sensitive actions.
+
+Automatic shift-close backup.
+
+Cloud synchronization without making the POS dependent on the cloud.
+
+Architecture that can later support multiple POS devices and multiple branches.
+
+
+--- PAGE 3 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 3
+2. Complete System Components
+Component
+Who uses it
+Purpose
+Internet required?
+Cashier POS
+Cashier / Manager
+Create orders, payments, receipts, shifts
+No
+Kitchen Display
+Kitchen
+Receive and manage preparation tickets
+No for local operation
+Owner Dashboard
+Owner / authorized Manager
+Management, reports, staff, products, settings
+Preferably yes; local data remains available
+Activity Log
+Owner / authorized Manager
+Track actions and changes
+No
+Backup Center
+Owner
+Create, inspect, upload, restore backups
+No for local backup; yes for cloud upload
+Inventory
+Owner / Inventory Staff
+Stock, recipes, purchases, waste
+No
+Sync Engine
+System
+Synchronize local changes with Supabase
+Only for cloud sync
+Printing Service
+System
+Receipt and kitchen printing
+No
+Device model
+Each installation should be registered as a device. A device has a stable device ID, device type, restaurant
+ID, app version, last seen timestamp, and configuration. This allows the owner to identify which computer
+performed an action.
+Restaurant
+├── POS-01 (Cashier)
+├── POS-02 (Cashier)
+├── KITCHEN-01
+└── OWNER-01
+This becomes especially useful when several computers are operating simultaneously.
+3. User Interface Plan
+Cashier UI
+
+Login screen.
+
+Shift opening screen.
+
+Main POS screen.
+
+Category navigation.
+
+Product grid.
+
+Cart/order summary.
+
+Customer/order information.
+
+Payment dialog.
+
+Receipt/print status.
+
+Open orders.
+
+Order history restricted by permission.
+
+Shift summary and close shift.
+Kitchen UI
+
+Kitchen login.
+
+New orders column.
+
+Preparing column.
+
+Ready column.
+
+Completed/history view.
+
+Large touch-friendly order cards.
+
+
+--- PAGE 4 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 4
+
+Elapsed preparation time.
+
+Priority/urgent indicator.
+
+Printer/system status.
+Owner UI
+
+Dashboard.
+
+Orders.
+
+Products.
+
+Categories.
+
+Modifiers.
+
+Staff.
+
+Roles & Permissions.
+
+Tables.
+
+Shifts.
+
+Sales Reports.
+
+Inventory.
+
+Suppliers.
+
+Activity Log.
+
+Backups.
+
+Printers.
+
+Restaurant Settings.
+
+Devices.
+
+System Health.
+The owner UI should not simply be a larger version of the cashier UI. It should be a
+management console with navigation, filters, analytics, audit information, and
+configuration tools.
+
+
+--- PAGE 5 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 5
+4. Authentication & Authorization
+Authentication
+Supabase Auth is responsible for identity. The Flutter application receives an authenticated session and then
+loads the restaurant membership, role, and permissions.
+Authorization
+Authorization must exist at more than one level. The Flutter UI hides unavailable actions, local business logic
+blocks unauthorized actions, and Supabase Row Level Security protects cloud data.
+Action
+Owner
+Manager
+Cashier
+Kitchen
+Create order
+Yes
+Yes
+Yes
+No
+Cancel order
+Yes
+Configurable
+Configurable
+No
+Apply discount
+Yes
+Yes
+Limited
+No
+Edit product price
+Yes
+Configurable
+No
+No
+Add staff
+Yes
+Configurable
+No
+No
+View all sales
+Yes
+Configurable
+No
+No
+View activity log
+Yes
+Configurable
+No
+No
+Restore backup
+Yes
+No
+No
+No
+Configure printers
+Yes
+Configurable
+No
+No
+Kitchen status
+Yes
+Yes
+No
+Yes
+Important security rule
+Never put the Supabase service-role key inside the Flutter desktop application. The desktop app should use
+normal authenticated access and secure server-side policies/functions for privileged operations.
+5. Cashier POS — Detailed Workflow
+Step 1 — Login
+
+Cashier enters credentials.
+
+System validates the session.
+
+System loads assigned restaurant and permissions.
+
+System checks whether a shift is already open on the device/user.
+Step 2 — Open Shift
+
+Cashier enters opening cash.
+
+System records opening amount and timestamp.
+
+Device ID and cashier ID are attached to the shift.
+
+Shift becomes Active.
+Step 3 — Create Order
+
+Select order type: Dine-in / Takeaway / Delivery.
+
+For dine-in, select table.
+
+Select category.
+
+Select product.
+
+Select size/modifiers/extras if applicable.
+
+
+--- PAGE 6 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 6
+
+Change quantity.
+
+Add item note.
+
+Review subtotal, discount, tax, and final total.
+Step 4 — Confirm & Pay
+
+Create an atomic local transaction.
+
+Generate order UUID and human-readable order number.
+
+Record order items and payment.
+
+Record activity log.
+
+Add sync operation to queue.
+
+Print customer receipt.
+
+Print kitchen ticket.
+
+Show success status.
+Step 5 — Continue
+The cashier immediately returns to an empty or reusable order screen. The workflow must be optimized for
+speed rather than exposing technical synchronization details.
+6. Order Model — What Exactly Is Stored
+Data
+Example / explanation
+Order ID
+UUID used across local/cloud systems
+Order Number
+Human-friendly number such as #10452
+Restaurant ID
+Identifies the restaurant
+Device ID
+POS device that created the order
+Cashier ID
+User who created it
+Shift ID
+Active shift at creation
+Order Type
+Dine-in / Takeaway / Delivery
+Table ID
+Required for dine-in when applicable
+Items
+Products, quantities, prices, modifiers
+Subtotal
+Before discount/tax
+Discount
+Amount and reason
+Tax
+Amount/rate
+Total
+Final payable amount
+Payment
+Method, amount, status
+Status
+New / Preparing / Ready / Completed / Cancelled
+Created At
+Exact timestamp
+Updated At
+Last modification
+Notes
+Customer/order notes
+Sync Status
+Pending / Synced / Failed
+Financial immutability
+Historical order prices should not silently change when a product's current price changes. Order items should
+store the effective selling price at the time of sale.
+
+
+--- PAGE 7 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 7
+7. Payment & Cash Handling
+Supported payment methods
+
+Cash
+
+Card
+
+Wallet
+
+Other configurable methods
+Cash payment workflow
+Order Total = 275
+Customer Gives = 300
+Change = 25
+System stores:
+- total = 275
+- paid = 300
+- change = 25
+- method = cash
+- cashier_id
+- shift_id
+- timestamp
+Shift reconciliation
+At shift close the system calculates expected cash using opening cash + cash sales + recorded cash-in −
+cash-out − refunds/approved deductions. The cashier enters the actual counted cash. The system calculates
+the difference.
+A significant difference can require manager approval according to restaurant settings.
+8. Printing System — Receipt + Kitchen
+Critical rule
+The order must be persisted successfully before printing. Printing is a side effect of the order; it must never
+be the only copy of the order.
+Cashier confirms order
+|
+v
+SQLite Transaction
+├── Order
+├── Items
+├── Payment
+├── Activity Log
+└── Print Jobs
+|
++--> Customer Receipt Printer
+|
++--> Kitchen Printer
+|
+v
+Sync Queue -> Supabase
+Customer receipt
+
+Restaurant name/logo
+
+Address/contact
+
+Order number
+
+Date/time
+
+Cashier
+
+Items
+
+
+--- PAGE 8 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 8
+
+Quantities
+
+Prices
+
+Discount/tax
+
+Total
+
+Payment method
+
+Footer message
+Kitchen ticket
+
+Order number
+
+Order type
+
+Table
+
+Items
+
+Quantities
+
+Modifiers
+
+Preparation notes
+
+Timestamp
+
+Priority indicator
+Printer failure
+If the printer is disconnected or fails, the order remains valid. The print job becomes Failed/Pending Retry
+and the owner/cashier sees a clear status. A retry must not create another order.
+9. Kitchen Workflow
+NEW
+|
+v
+PREPARING
+|
+v
+READY
+|
+v
+COMPLETED
+Possible exception:
+NEW/PREPARING -> CANCELLED (permission required)
+Kitchen card
+
+Order number
+
+Table/order type
+
+Time since received
+
+Items and quantities
+
+Modifiers
+
+Notes
+
+Current status
+Realtime vs offline
+On the same local restaurant network, the system should support fast local communication when
+appropriate. Supabase Realtime can provide cloud-side updates between synchronized devices. The
+architecture should not assume that internet Realtime is always available.
+
+
+--- PAGE 9 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 9
+10. Activity Log — Complete Audit Trail
+The Activity Log is one of the most important owner features. It answers: who did it, what did they do, when
+did they do it, where/device did they do it, and what changed.
+Field
+Purpose
+ID
+Unique log identifier
+User ID
+Who performed the action
+Device ID
+Which computer/device
+Restaurant ID
+Restaurant context
+Action
+CREATE / UPDATE / DELETE / CANCEL / LOGIN / LOGOUT / etc.
+Entity Type
+Order / Product / Staff / Shift / Backup / Setting
+Entity ID
+Exact affected record
+Timestamp
+When action occurred
+Before
+Previous value where relevant
+After
+New value where relevant
+Reason
+Optional required reason for sensitive actions
+Shift ID
+Related cashier shift
+Sync Status
+Cloud synchronization state
+Examples
+
+Order cancelled: Cashier A cancelled Order #10452 at 18:42 from POS-01.
+
+Price changed: Owner changed Burger price from 150 to 165.
+
+Discount: Cashier applied a 20% discount and entered a reason.
+
+Staff: Owner disabled a staff account.
+
+Backup: System created a backup after Shift #245 closed.
+
+
+--- PAGE 10 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 10
+11. Shift Management
+Open shift
+
+User logs in.
+
+Selects Open Shift.
+
+Enters opening cash.
+
+System creates shift.
+
+All sales now attach to that shift.
+During shift
+
+Orders
+
+Payments
+
+Cash in/out
+
+Approved discounts
+
+Refunds/cancellations
+
+Activity log entries
+
+Printer events
+Close shift
+Close Shift
+|
++--> Stop new sales on this shift
+|
++--> Calculate expected totals
+|
++--> Count actual cash
+|
++--> Calculate variance
+|
++--> Request reason/approval if required
+|
++--> Generate shift report
+|
++--> Create automatic backup
+|
++--> Upload backup if online
+|
++--> Mark shift CLOSED
+The automatic backup trigger requested for ISIS MARKET is therefore part of the shift lifecycle, not a
+separate manual habit.
+12. Backup & Restore System
+Automatic backup triggers
+
+Every cashier shift close.
+
+Scheduled daily backup.
+
+Before restore.
+
+Before major migration/update.
+
+Manual owner-triggered backup.
+Backup layers
+
+
+--- PAGE 11 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 11
+Layer
+Purpose
+Local backup
+Fast recovery when internet/cloud is unavailable.
+Cloud backup
+Protection against local computer failure.
+Pre-restore backup
+Safety copy before changing current data.
+Retention policy
+Keep a configurable number/duration of backups.
+Restore workflow
+Owner authentication
+|
+v
+Select backup
+|
+v
+Validate backup
+|
+v
+Create safety backup of current state
+|
+v
+Restore
+|
+v
+Integrity checks
+|
+v
+Rebuild sync metadata if necessary
+|
+v
+Restart / reconnect devices
+|
+v
+Audit restore event
+Restore must be Owner-only and should require explicit confirmation. The system should not allow an
+accidental click to overwrite the live database.
+13. Offline-First Architecture
+The most important technical requirement is that a cashier can continue selling without internet. This means
+the system cannot treat Supabase as the immediate dependency for every click.
+FLUTTER DESKTOP
+|
+Business Logic
+|
+Local Repository
+|
+DRIFT / SQLITE
+/ | / | Orders Logs Sync Queue
+|
+Connectivity Check
+/ Offline Online
+| |
+Keep Pending Upload/Sync
+|
+Supabase
+|
+PostgreSQL/Auth/RLS
+Local database responsibilities
+
+Orders
+
+Order items
+
+Payments
+
+Products cache
+
+Categories
+
+
+--- PAGE 12 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 12
+
+Tables
+
+Users/permissions cache
+
+Shifts
+
+Activity logs
+
+Print jobs
+
+Sync queue
+
+Backup metadata
+Cloud responsibilities
+
+Centralized records
+
+Cross-device synchronization
+
+Owner reporting
+
+Authentication
+
+Cloud storage
+
+Realtime events
+
+Cloud backups
+
+Central source for shared restaurant configuration
+14. Synchronization Engine — Detailed
+Sync operation structure
+Field
+Meaning
+Operation ID
+Unique idempotency key
+Entity
+orders / products / shifts / etc.
+Entity ID
+UUID of affected record
+Operation
+INSERT / UPDATE / DELETE
+Payload
+Data needed by the server
+Created At
+When queued locally
+Attempt Count
+Number of retries
+Status
+Pending / Processing / Synced / Failed
+Last Error
+Latest failure reason
+Sync rules
+
+Never lose a queued operation because of an application restart.
+
+Retry temporary network errors.
+
+Do not retry permanent validation errors forever.
+
+Use idempotency keys to prevent duplicate cloud records.
+
+Preserve UUIDs between local and cloud copies.
+
+Use explicit conflict policies.
+
+Record sync failures for the owner/developer to inspect.
+Conflict example
+If two devices edit the same product price while offline, the system needs a deterministic rule. A practical
+first policy is to restrict sensitive master-data editing to the Owner Dashboard and use version checks when
+
+
+--- PAGE 13 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 13
+updating products. Sales records should be treated as historical transactions and not casually overwritten.
+15. Supabase Architecture
+Supabase Feature
+ISIS MARKET use
+Auth
+Owner/staff authentication
+PostgreSQL
+Central restaurant database
+RLS
+Cloud-side authorization
+Storage
+Images, logos, backups, exported files
+Realtime
+Order/kitchen/status changes when connected
+Edge Functions / server-side logic
+Privileged operations and controlled workflows where required
+Restaurant isolation
+Every business record should be associated with a restaurant ID. RLS policies must ensure that a user can
+only access data belonging to restaurants they are authorized to access.
+Multi-branch readiness
+Even if ISIS MARKET starts with one restaurant branch, the data model should leave room for
+restaurant/branch/device relationships so future expansion does not require rewriting every table.
+16. Database — Full Core Entities
+Entity
+Important fields / responsibility
+restaurants
+id, name, logo, address, tax, currency, settings
+branches
+id, restaurant_id, name, address, status
+profiles
+auth user, name, status, branch
+roles
+role name, description
+permissions
+permission key, description
+role_permissions
+role ↔ permission
+user_permissions
+optional per-user overrides
+devices
+device ID, type, branch, app version, status
+categories
+name, order, active
+products
+name, SKU, price, tax, active, category
+product_options
+size/extra/modifier data
+tables
+number/name, capacity, status
+orders
+header, totals, cashier, shift, table, status
+order_items
+product snapshot, quantity, price
+payments
+method, amount, status, reference
+shifts
+cashier, opening/closing, variance, status
+cash_movements
+cash in/out and reasons
+activity_logs
+audit events
+print_jobs
+receipt/kitchen jobs and retry state
+printers
+printer configuration
+printer_routes
+category/product → printer
+ingredients
+stock units and thresholds
+recipes
+product → ingredient consumption
+
+
+--- PAGE 14 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 14
+Entity
+Important fields / responsibility
+inventory_movements
+all stock changes
+suppliers
+supplier information
+purchases
+purchase headers
+purchase_items
+purchased items
+waste
+waste quantity/reason/user
+backups
+backup metadata/status/location
+sync_queue
+local synchronization operations
+
+
+--- PAGE 15 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 15
+17. Inventory Management
+Inventory is optional for the first operational release but the architecture should support it. The system
+should distinguish between selling a finished product and consuming ingredients through a recipe.
+Example
+Product: Chicken Burger
+Recipe:
+- Bun 1 unit
+- Chicken 1 unit
+- Cheese 1 slice
+- Sauce 20 ml
+When one burger is sold:
+Bun -1
+Chicken -1
+Cheese -1
+Sauce -20 ml
+Inventory operations
+
+Purchase stock
+
+Receive stock
+
+Manual adjustment
+
+Sale consumption
+
+Waste
+
+Return
+
+Stock count
+
+Low-stock alert
+Why movements matter
+Do not store only the current stock number. Store movements so the owner can understand why stock
+changed.
+18. Staff & Permissions
+Staff lifecycle
+Created -> Active -> Suspended -> Disabled
+|
++-> Reactivated
+Recommended permission categories
+
+orders.create
+
+orders.cancel
+
+orders.refund
+
+orders.view_all
+
+discounts.apply
+
+discounts.override_limit
+
+products.view
+
+products.manage
+
+products.change_price
+
+staff.view
+
+staff.manage
+
+
+--- PAGE 16 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 16
+
+reports.view
+
+inventory.manage
+
+activity_logs.view
+
+backups.create
+
+backups.restore
+
+settings.manage
+
+printers.manage
+Permissions should be represented as keys rather than hard-coded screen checks everywhere. This makes
+the system easier to extend.
+19. Reports & Analytics
+Sales reports
+
+Gross sales
+
+Net sales
+
+Number of orders
+
+Average order value
+
+Sales by hour
+
+Sales by day
+
+Sales by product
+
+Sales by category
+
+Sales by cashier
+
+Sales by payment method
+
+Sales by order type
+Control reports
+
+Cancelled orders
+
+Refunds
+
+Discounts
+
+Cash variance
+
+Shift summaries
+
+Manual cash movements
+
+Printer failures
+
+Sync failures
+Product analytics
+
+Best sellers
+
+Low sellers
+
+Revenue contribution
+
+Quantity sold
+
+Unavailable products
+Filters
+
+
+--- PAGE 17 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 17
+All reports should support useful date ranges and, where applicable, branch, device, cashier, payment
+method, category, and product filters.
+20. Owner Dashboard — Detailed Screens
+Screen
+Key widgets / actions
+Dashboard
+Today sales, orders, AOV, active shifts, top products, alerts
+Orders
+Search, filters, details, payment, status, cashier, print/reprint
+Products
+Create/edit, price, image, category, modifiers, availability
+Categories
+Create/edit/reorder/disable
+Staff
+Add, disable, roles, permissions, shifts, activity
+Shifts
+Open/closed shifts, cash expected/actual, variance
+Reports
+Date range, charts/tables, export
+Inventory
+Stock, movements, low stock, recipes, purchases
+Suppliers
+Contacts, purchases, balances if implemented
+Activity Log
+Who/what/when/device/before-after/reason
+Backups
+Create, upload, download/inspect, restore, retention
+Printers
+Add printer, test print, routing, status
+Devices
+Registered devices, last seen, app version, status
+Settings
+Restaurant, tax, receipt, payments, tables, system rules
+21. Restaurant Settings
+
+Restaurant name and logo.
+
+Address and contact information.
+
+Currency.
+
+Tax configuration.
+
+Receipt footer/header.
+
+Order numbering.
+
+Payment methods.
+
+Discount rules.
+
+Maximum cashier discount without approval.
+
+Shift variance threshold.
+
+Tables.
+
+Printer assignments.
+
+Kitchen routing.
+
+Business hours.
+
+Backup retention.
+
+Cloud sync preferences.
+
+Device registration.
+
+Security/session policies.
+Configuration changes that affect money, access, or historical reporting should create an
+Activity Log event.
+
+
+--- PAGE 18 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 18
+22. Flutter Desktop Project Structure
+lib/
+├── app/
+│ ├── app.dart
+│ ├── router.dart
+│ └── theme.dart
+│
+├── core/
+│ ├── auth/
+│ ├── database/
+│ ├── network/
+│ ├── sync/
+│ ├── printing/
+│ ├── backup/
+│ ├── permissions/
+│ ├── logging/
+│ ├── errors/
+│ ├── storage/
+│ └── utils/
+│
+├── features/
+│ ├── authentication/
+│ ├── cashier/
+│ ├── orders/
+│ ├── kitchen/
+│ ├── products/
+│ ├── categories/
+│ ├── modifiers/
+│ ├── tables/
+│ ├── payments/
+│ ├── shifts/
+│ ├── staff/
+│ ├── roles/
+│ ├── inventory/
+│ ├── suppliers/
+│ ├── reports/
+│ ├── activity_log/
+│ ├── backups/
+│ ├── printers/
+│ ├── devices/
+│ └── settings/
+│
+└── main.dart
+Recommended layers
+
+Presentation: screens, widgets, controllers/providers.
+
+Domain: entities, use cases, business rules.
+
+Data: Drift DAOs, Supabase data sources, repositories, DTOs.
+
+Core: cross-cutting services such as printing, sync, backup, logging, and authentication.
+23. Flutter Packages / Tools to Consider
+Need
+Candidate
+Reason
+State management
+Riverpod
+Reactive state + dependency management
+Local DB
+Drift
+SQLite with typed queries and migrations
+Cloud
+supabase_flutter
+Supabase Auth/DB/Storage/Realtime
+Connectivity
+connectivity_plus
+Detect network state changes
+Secure storage
+flutter_secure_storage
+Secure local secrets/session-related data
+Routing
+go_router
+Structured navigation
+PDF
+pdf / printing
+Receipt/report PDF generation if needed
+Desktop printing
+Windows-specific printing integration
+Thermal printer support
+Logging
+dart:developer / structured logger
+Diagnostics
+
+
+--- PAGE 19 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 19
+Need
+Candidate
+Reason
+File handling
+path_provider
+Local backup/file paths
+Serialization
+json_serializable/freezed optional
+Consistent models and immutability
+24. Security & Data Protection
+
+Never hard-code owner passwords into the production application.
+
+Use Supabase Auth for authentication.
+
+Use RLS for cloud-side tenant isolation.
+
+Use least-privilege permissions.
+
+Do not expose service-role credentials in the desktop binary.
+
+Protect sensitive local data and credentials using secure storage where applicable.
+
+Audit sensitive actions.
+
+Require elevated permission for restore, refunds, large discounts, and configuration changes.
+
+Validate all monetary values and business rules.
+
+Use parameterized/typed database access.
+
+Do not trust local UI permission checks as the only security layer.
+
+Keep backups protected because they may contain complete business data.
+The sample owner credentials mentioned during planning should be treated as placeholder
+credentials only and should never be embedded in the final source code or PDF.
+25. Error Handling & Reliability
+Problem
+System response
+No internet
+Continue locally; queue synchronization.
+Supabase unavailable
+Continue locally; retry later.
+Printer offline
+Save order; queue print job; notify user.
+Database locked
+Retry transaction safely; surface fatal state if persistent.
+App crash
+Recover persisted orders/queue on restart.
+Power failure
+Committed local transactions survive; incomplete work is recoverable.
+Backup upload failure
+Keep local backup and retry upload.
+Sync conflict
+Apply explicit policy and log conflict.
+Invalid cloud data
+Reject operation, retain local failure state, show diagnostic.
+26. Important State Machines
+Order state
+Draft -> Confirmed -> Preparing -> Ready -> Completed
+\-> Cancelled
+Payment: Pending -> Paid / Failed / Refunded
+Print state
+Queued -> Printing -> Printed
+\-> Failed -> Retry -> Printing
+Sync state
+Pending -> Processing -> Synced
+\-> Failed -> Retry -> Processing
+
+
+--- PAGE 20 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 20
+Shift state
+Open -> Active -> Closing -> Closed
+\-> Requires Approval
+
+
+--- PAGE 21 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 21
+27. Full Development Roadmap
+The project should not be built as one huge feature. Each phase should produce a working, testable result.
+Phase
+Deliverable
+0
+Requirements, workflows, ERD, permissions, architecture
+1
+Flutter Windows shell, theme, routing, dependency injection
+2
+Drift database + migrations
+3
+Supabase project + schema + Auth + RLS
+4
+Login + roles + permission system
+5
+Products/categories/modifiers
+6
+Cashier POS + cart
+7
+Orders + payments + shifts
+8
+Receipt/kitchen printing
+9
+Kitchen workflow
+10
+Activity log
+11
+Offline queue + sync engine
+12
+Owner Dashboard
+13
+Reports
+14
+Backup/restore
+15
+Inventory
+16
+Testing, performance, security hardening
+17
+Installer, deployment, update strategy
+Recommended build order
+Do not begin with advanced analytics or inventory. First prove the critical restaurant loop: login → shift →
+order → payment → local save → receipt → kitchen ticket → activity log → sync → shift close → backup.
+28. Testing Plan
+Unit tests
+
+Order total calculation
+
+Discount rules
+
+Tax
+
+Payment/change
+
+Shift totals
+
+Permissions
+
+Sync state transitions
+
+Conflict rules
+Integration tests
+
+Create order and persist
+
+Create order and print
+
+Offline order then reconnect
+
+Shift close and backup
+
+
+--- PAGE 22 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 22
+
+Restore backup
+
+Kitchen status updates
+
+Staff permission enforcement
+Failure tests
+
+Disconnect internet during order
+
+Disconnect internet during sync
+
+Disconnect printer
+
+Close app during sync
+
+Simulate repeated sync
+
+Restart after shift close
+
+Restore invalid backup
+Acceptance criteria
+A feature is not considered production-ready simply because the happy path works. It must also survive the
+expected failures without losing financial records.
+29. Performance Requirements
+
+POS product browsing should feel immediate because products are local.
+
+Adding an item to the cart should not wait for the network.
+
+Order confirmation should commit locally before attempting cloud synchronization.
+
+Large order history must use pagination/filters rather than loading everything into memory.
+
+Activity logs should be indexed by timestamp, user, action, and entity.
+
+Inventory movements and reports should use proper database queries and indexes.
+
+Sync should run in the background and avoid blocking the cashier UI.
+30. Windows Deployment
+Installation
+
+Windows installer.
+
+Application data directory separated from program binaries.
+
+Database created/migrated on first launch.
+
+Device registration.
+
+Printer configuration wizard.
+
+Owner setup wizard.
+Update
+
+Check application version.
+
+Create backup before migration.
+
+Run database migrations.
+
+Validate database.
+
+Start application.
+Production directories
+
+
+--- PAGE 23 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 23
+Application
+├── Program Files / app binaries
+└── App Data
+├── database
+├── backups
+├── logs
+├── print queue
+└── cache
+31. UI/UX Design Principles
+
+Cashier: speed first. Large buttons, clear totals, keyboard support, minimal modal steps.
+
+Kitchen: visibility first. Large order cards, clear status colors, elapsed time, simple actions.
+
+Owner: information first. Tables, filters, search, charts, reports, and detailed audit records.
+
+Use consistent typography, spacing, iconography, and confirmation patterns.
+
+Dangerous actions such as delete, cancel, refund, and restore require clear confirmation.
+
+Never hide important financial totals behind unnecessary navigation.
+
+Show offline/sync state without making it intrusive.
+
+Show printer errors clearly and provide retry.
+Visual hierarchy
+The owner dashboard can use cards/charts, while the cashier screen should dedicate most of its area to
+products and the current cart. The kitchen should prioritize active tickets over navigation.
+32. End-to-End Business Workflows
+Workflow A — Normal online sale
+Cashier Login
+-> Open Shift
+-> Create Order
+-> Confirm Payment
+-> Local Commit
+-> Receipt Print
+-> Kitchen Print
+-> Cloud Sync
+-> Kitchen Updates
+-> Order Completed
+-> Included in Reports
+Workflow B — Offline sale
+Cashier Login
+-> Open Shift
+-> Create Order
+-> Local Commit
+-> Receipt Print
+-> Kitchen Print
+-> Sync = Pending
+-> Internet Returns
+-> Queue Uploads
+-> Server Confirms
+-> Local Status = Synced
+Workflow C — Shift close
+Stop Shift
+-> Calculate Expected
+-> Count Actual
+-> Calculate Difference
+-> Approval if needed
+-> Generate Shift Report
+-> Create Local Backup
+-> Upload Cloud Backup if Online
+-> Close Shift
+
+
+--- PAGE 24 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 24
+Workflow D — Owner changes product price
+Owner Login
+-> Products
+-> Select Product
+-> Change Price
+-> Save
+-> Activity Log records old/new price
+-> Local database updates
+-> Sync queue
+-> Supabase update
+-> Other devices receive updated configuration
+Workflow E — Printer failure
+Order Saved
+-> Print Job Created
+-> Printer Fails
+-> Order remains valid
+-> Job = Failed
+-> User sees warning
+-> Retry
+-> Print succeeds
+-> Job = Printed
+33. Data Flow Principles
+
+UI never talks directly to every backend component. Use repositories/services.
+
+Business rules should be testable without a Flutter widget.
+
+Local and cloud data sources should implement clear interfaces.
+
+Sync should operate on durable operations, not temporary UI state.
+
+Printing should consume a stable order/receipt model.
+
+Activity logging should happen from application use cases so important actions are consistently
+captured.
+
+Database transactions should group related records such as order + items + payment + audit + queue.
+UI
+↓
+Controller / Provider
+↓
+Use Case
+↓
+Repository
+├── Local Data Source
+└── Remote Data Source
+↓
+Supabase
+34. Owner-Only Administration
+The Owner Dashboard should be accessible only after successful authentication and authorization. The
+email/password values used during development are not a security mechanism by themselves; production
+access must be managed through Supabase Auth and permissions.
+Owner-only actions
+
+Create/disable staff.
+
+Change roles.
+
+Change high-impact permissions.
+
+Change product prices.
+
+Configure tax and financial rules.
+
+View full sales reports.
+
+
+--- PAGE 25 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 25
+
+View complete activity logs.
+
+Restore backups.
+
+Configure printers/devices.
+
+Change restaurant settings.
+35. Future Expansion
+
+Multiple branches.
+
+Multiple POS terminals.
+
+Mobile owner companion app.
+
+Online ordering.
+
+Delivery integration.
+
+Customer loyalty.
+
+Kitchen display on tablets.
+
+Advanced inventory forecasting.
+
+Supplier purchase automation.
+
+Accounting integration.
+
+Cloud-hosted analytics.
+
+Central multi-branch management.
+The first version should not implement every future feature. It should implement the architecture needed so
+these features can be added without breaking the core sales system.
+
+
+--- PAGE 26 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 26
+36. Production Readiness Checklist
+Area
+Ready when...
+Authentication
+Users can log in and roles/permissions are enforced.
+POS
+Cashier can complete a sale quickly and reliably.
+Database
+Local transactions are durable and migrations are tested.
+Printing
+Receipt and kitchen ticket work and failed jobs retry.
+Kitchen
+Orders move through statuses correctly.
+Shifts
+Opening, transactions, closing, variance, and reports work.
+Audit
+Sensitive actions are traceable to user/device/time.
+Offline
+Sales work without internet.
+Sync
+Pending changes reliably reach Supabase.
+Backup
+Shift close creates a valid recoverable backup.
+Restore
+Owner can restore safely after validation.
+Owner UI
+Management tasks are complete and permission-protected.
+Reports
+Totals reconcile with transactional data.
+Security
+RLS, secrets, permissions, and privileged actions are protected.
+Testing
+Failure scenarios have been tested.
+Deployment
+Windows installer and update process work.
+37. Final Architecture Summary
+ISIS MARKET
+|
++---------------------+----------------------+
+| | |
+CASHIER KITCHEN OWNER
+POS DISPLAY DASHBOARD
+| | |
++---------------------+----------------------+
+|
+APPLICATION CORE
+|
++---------------+----------------+
+| | |
+Business Printing Audit Log
+Logic / Jobs
+|
++-----+---------------------+
+| |
+Drift / SQLite Sync Engine
+LOCAL SOURCE QUEUE + RETRY
+| |
++-------------+-------------+
+|
+SUPABASE
++-----------+-----------+
+| | |
+PostgreSQL Auth Storage
+|
+RLS
+|
+Realtime
+Bottom line: Flutter is absolutely suitable for the desktop client. The key is not Flutter
+alone; the quality of ISIS MARKET will come from the architecture around Flutter:
+SQLite/Drift for local reliability, Supabase for cloud services, a proper sync engine, a
+durable print queue, strong permissions, audit logs, and a tested backup/restore strategy.
+
+
+--- PAGE 27 ---
+ISIS MARKET — Complete Restaurant Management System Blueprint
+Page 27
+38. Recommended First Implementation Milestone
+Start with a vertical slice rather than building screens randomly. The first complete slice should be:
+Owner/Cashier login → open shift → products → cart → payment → local order transaction → customer receipt
+→ kitchen ticket → activity log → sync to Supabase → shift close → automatic backup. Once this loop is stable,
+the remaining management features can be built on top of it.
+ ISIS MARKET — Complete Project Blueprint
+ 
+
